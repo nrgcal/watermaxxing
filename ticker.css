@@ -1,0 +1,129 @@
+.ticker-wrapper {
+  position: relative;
+  box-shadow: 0 2px 20px rgba(0,0,0,0.3);
+}
+
+.ticker-label-above {
+  background: linear-gradient(180deg, rgba(0,20,35,0.98) 0%, rgba(0,25,40,0.95) 100%);
+  padding: 6px 16px;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(0,255,255,0.8);
+  text-shadow: 0 0 10px rgba(0,255,255,0.6);
+  border-top: 1px solid rgba(0,255,255,0.15);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ticker-label-above::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: #00ff88;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #00ff88;
+  animation: statusPulse 2s ease-in-out infinite;
+}
+
+.plant-status-ticker {
+  position: relative;
+  width: 100%;
+  height: 34px;
+  background: linear-gradient(180deg, rgba(0,25,40,0.92) 0%, rgba(0,20,35,0.95) 100%);
+  border-bottom: 2px solid rgba(0,255,255,0.15);
+  overflow: hidden;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+}
+
+.plant-status-ticker::before,
+.plant-status-ticker::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.plant-status-ticker::before {
+  left: 0;
+  background: linear-gradient(90deg, rgba(0,15,25,1) 0%, transparent 100%);
+}
+
+.plant-status-ticker::after {
+  right: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(0,15,25,1) 100%);
+}
+
+.ticker-track {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  white-space: nowrap;
+  will-change: transform;
+  animation: tickerScroll var(--ticker-duration, 60s) linear infinite;
+}
+
+.ticker-track.paused {
+  animation-play-state: paused;
+}
+
+@keyframes tickerScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.ticker-item {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 30px;
+  color: rgba(180,255,255,0.75);
+  text-shadow: 0 0 8px rgba(0,255,255,0.3);
+}
+
+.ticker-item.chaos {
+  color: #ff3333 !important;
+  text-shadow: 0 0 12px rgba(255,50,50,0.8), 0 0 25px rgba(255,0,0,0.5) !important;
+  font-weight: 700;
+  background: rgba(255,0,0,0.1);
+  padding: 0 25px;
+  margin: 0 5px;
+  border-radius: 4px;
+}
+
+.ticker-item::before {
+  content: '●';
+  margin-right: 12px;
+  font-size: 7px;
+  color: rgba(0,255,255,0.5);
+  text-shadow: 0 0 6px rgba(0,255,255,0.6);
+}
+
+.ticker-item.chaos::before {
+  content: none;
+}
+
+.ticker-item:nth-child(4n)::before { color: rgba(0,255,200,0.5); }
+.ticker-item:nth-child(4n+2)::before { color: rgba(100,255,255,0.5); }
+
+@media (max-width: 600px) {
+  .plant-status-ticker {
+    height: 28px;
+    font-size: 11px;
+  }
+  .ticker-label-above {
+    font-size: 7px;
+    padding: 3px 12px;
+  }
+  .ticker-item {
+    padding: 0 20px;
+  }
+}
+
