@@ -1,61 +1,38 @@
-/* Moving pictures on the page: sample bottles, arcade screens, the hanging sign. */
+/* Moving pictures on the page: sample bottles and arcade screens. */
 (function () {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, TAU = Math.PI * 2;
   const seen = new Set(), items = [];
   const io = new IntersectionObserver(es => { es.forEach(e => { e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); }); if (calm) requestAnimationFrame(tick); }, { rootMargin: '80px' });
   function scene(el, draw) { items.push({ el, draw }); io.observe(el); }
-  function fit(cv, w, h) { const k = Math.min(devicePixelRatio || 1, 2), W = Math.round(w * k), H = Math.round(h * k); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const c = cv.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, w, h); return c; }
+  function fit(cv, w, h, most = 2) { const k = Math.min(devicePixelRatio || 1, most), W = Math.round(w * k), H = Math.round(h * k); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const c = cv.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, w, h); return c; }
 
   /* How hard the reader is shaking the page */
   let push = 0, ly = scrollY, lx = null;
   addEventListener('scroll', () => { push += Math.max(-60, Math.min(60, scrollY - ly)) * .0016; ly = scrollY; }, { passive: true });
   addEventListener('pointermove', e => { if (lx !== null) push += Math.max(-60, Math.min(60, e.clientX - lx)) * .0005; lx = e.clientX; }, { passive: true });
 
-  /* ---- sample bottles: one per issue ---- */
-  const KIND = {
-    fines: { top: '#c9b48c', low: '#5d4a30', level: .2, n: 150, size: [1, 2.6], sink: 26, col: ['#3f3222', '#6f5a3b', '#e8d8b4'] },
-    probe: { top: '#ff8a4c', low: '#c51f1f', level: .24, n: 16, size: [1, 2], sink: -14, col: ['#ffd9b8'] },
-    hammer: { top: '#d9822b', low: '#5a2408', level: .22, n: 40, size: [1, 3], sink: 12, col: ['#7a3208', '#f0a355'] },
-    foam: { top: '#bfe9ea', low: '#2d8f95', level: .3, n: 34, size: [1.5, 4], sink: -30, col: ['#ffffff'] }
+  /* ---- sample bottles: one picture per issue, with a little life added inside the glass ---- */
+  const KIND = {  // top of the liquid, how many bits, their size, which way they drift, their colours
+    fines: { top: 146, n: 60, size: [.5, 1.5], drift: 7, col: ['#4a3822', '#8a6b45', '#f0e2c0'], floor: 268 },
+    probe: { top: 150, n: 22, size: [.7, 1.9], drift: -16, col: ['#ffe0c4'], floor: 326 },
+    foam: { top: 188, n: 26, size: [.7, 2], drift: -20, col: ['#eaffff'], floor: 326 }
   };
-  function bottlePath(c) { c.beginPath(); c.moveTo(72, 40); c.lineTo(72, 66); c.bezierCurveTo(72, 92, 22, 88, 22, 128); c.lineTo(22, 318); c.quadraticCurveTo(22, 340, 44, 340); c.lineTo(156, 340); c.quadraticCurveTo(178, 340, 178, 318); c.lineTo(178, 128); c.bezierCurveTo(178, 88, 128, 92, 128, 66); c.lineTo(128, 40); c.closePath(); }
   document.querySelectorAll('canvas[data-bottle]').forEach(cv => {
-    const k = KIND[cv.dataset.bottle], name = cv.dataset.bottle, tape = cv.dataset.tape, yTop = 96 + 244 * k.level;
-    const bits = Array.from({ length: k.n }, () => ({ x: 26 + Math.random() * 148, y: yTop + Math.random() * (336 - yTop), r: k.size[0] + Math.random() * (k.size[1] - k.size[0]), c: k.col[Math.random() * k.col.length | 0], s: .5 + Math.random(), p: Math.random() * TAU }));
-    const suds = name === 'foam' ? Array.from({ length: 95 }, () => { const u = Math.random(); return { x: 100 + (Math.random() - .5) * (u > .72 ? 50 : 146), y: yTop - 4 - u * 118, r: 5 + Math.random() * 11, p: Math.random() * TAU }; }) : [];
-    let a = 0, va = 0, hot = 0; const host = cv.closest('a') || cv;
-    host.addEventListener('pointerenter', () => { va += .05; hot = 1; }); host.addEventListener('pointerleave', () => { hot = 0; });
-    let shake = 0;
-    scene(cv, (t, dt) => {
-      const w = cv.clientWidth, h = w * 440 / 280, c = fit(cv, w, h), z = w / 280; c.scale(z, z); c.translate(40, 80);
-      va += (-a * 34 - va * 1.9) * dt + push * .9; a = Math.max(-.2, Math.min(.2, a + va * dt)); shake += (Math.min(1, Math.abs(va) * 1.4) - shake) * Math.min(1, dt * 3);
-      c.save(); c.translate(100, 340); c.rotate(-a * .12); c.translate(-100, -340);
-      const glow = c.createRadialGradient(100, 226, 10, 100, 226, 134); glow.addColorStop(0, k.top + '66'); glow.addColorStop(1, k.top + '00'); c.fillStyle = glow; c.fillRect(-40, 60, 280, 300);
-      bottlePath(c); c.fillStyle = 'rgba(255,255,255,.09)'; c.fill();
-      c.save(); bottlePath(c); c.clip();
-      const surf = x => yTop + Math.tan(a) * (x - 100) + Math.sin(x * .07 + t * 3) * (1 + shake * 5) * .7 + Math.sin(x * .031 - t * 2.1) * (1 + shake * 4) * .6;
-      const g = c.createLinearGradient(0, yTop, 0, 340); g.addColorStop(0, k.top); g.addColorStop(1, k.low);
-      c.beginPath(); c.moveTo(0, 360); for (let x = 0; x <= 200; x += 5) c.lineTo(x, surf(x)); c.lineTo(200, 360); c.closePath(); c.fillStyle = g; c.globalAlpha = .93; c.fill(); c.globalAlpha = 1;
-      const beam = c.createLinearGradient(30, 0, 175, 0); beam.addColorStop(0, 'rgba(255,255,255,.34)'); beam.addColorStop(.3, 'rgba(255,255,255,0)'); beam.addColorStop(.8, 'rgba(0,0,0,.05)'); beam.addColorStop(1, 'rgba(0,0,0,.34)'); c.fillStyle = beam; c.fill();
-      if (name === 'fines') { const bed = c.createLinearGradient(0, 262, 0, 340); bed.addColorStop(0, 'rgba(48,36,22,0)'); bed.addColorStop(.5, `rgba(48,36,22,${.85 - shake * .5})`); bed.addColorStop(1, 'rgba(38,28,16,1)'); c.fillStyle = bed; c.fillRect(0, 262, 200, 80); }
+    const name = cv.dataset.bottle, k = KIND[name], img = new Image(); img.src = `photos/bottle-${name}.webp`;
+    const bits = k ? Array.from({ length: k.n }, () => ({ x: 30 + Math.random() * 140, y: k.top + Math.random() * (k.floor - k.top), r: k.size[0] + Math.random() * (k.size[1] - k.size[0]), c: k.col[Math.random() * k.col.length | 0], s: .5 + Math.random(), p: Math.random() * TAU })) : [];
+    let a = 0, va = 0; const host = cv.closest('a') || cv; host.addEventListener('pointerenter', () => { va += .35; });
+    img.onload = () => scene(cv, (t, dt) => {
+      const w = cv.clientWidth, c = fit(cv, w, w * 480 / 280, 3), z = w / 280; c.scale(z, z);
+      va += (-a * 60 - va * 3.2) * dt + push * .5; a = Math.max(-.045, Math.min(.045, a + va * dt));
+      c.translate(140, 420); c.rotate(name === 'fines' || name === 'probe' ? a : 0); c.translate(-140, -420); c.drawImage(img, 0, 0, 280, 480);
+      c.translate(40, 80);
       bits.forEach(b => {
-        const lift = shake * 90 * Math.sin(t * 5 + b.p); b.y += (k.sink * b.s - (k.sink > 0 ? lift : 0)) * dt; b.x += (Math.sin(t * 1.3 + b.p) * 6 + va * 130) * dt;
-        const s = surf(b.x) + 3; if (b.x < 26) b.x = 26; if (b.x > 174) b.x = 174;
-        if (k.sink > 0) { if (b.y > 336) { b.y = 336 - Math.random() * 6; if (Math.random() < .25 * dt) b.y = s + Math.random() * 30; } if (b.y < s) b.y = s; } else if (b.y < s) { b.y = 336; b.x = 30 + Math.random() * 140; }
-        c.fillStyle = b.c; c.globalAlpha = k.sink > 0 ? .85 : .6; c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU); c.fill();
+        b.y += k.drift * b.s * dt; b.x += (Math.sin(t * 1.1 + b.p) * 4 + va * 60) * dt; b.x = Math.max(30, Math.min(170, b.x));
+        if (b.y < k.top) b.y = k.floor; else if (b.y > k.floor) b.y = k.top;
+        if (b.x > 36 && b.x < 172 && b.y > 220 && b.y < 278) return; // behind the label
+        const edge = Math.min(1, (b.y - k.top) / 14, (k.floor - b.y) / 14); c.globalAlpha = .55 * Math.max(0, edge); c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU);
+        if (k.drift < 0) { c.strokeStyle = b.c; c.lineWidth = .7; c.stroke(); } else { c.fillStyle = b.c; c.fill(); }
       }); c.globalAlpha = 1;
-      if (name === 'hammer') { c.save(); c.translate(108, 262); c.rotate(.5 + a * .8); c.fillStyle = '#c69a5b'; c.fillRect(-6, -128, 12, 150); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(1, -128, 5, 150); c.fillStyle = '#39424a'; c.beginPath(); c.roundRect(-39, 16, 78, 36, 5); c.fill(); c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(-36, 19, 72, 6); c.restore(); c.fillStyle = 'rgba(150,72,16,.28)'; c.fillRect(0, yTop + 6, 200, 300); }
-      suds.forEach(b => { const x = b.x + Math.sin(t * .8 + b.p) * 1.2 + a * 40, r = b.r * (1 + .06 * Math.sin(t * 2 + b.p)); c.beginPath(); c.arc(x, b.y + shake * 6 * Math.sin(b.p + t * 6), r, 0, TAU); c.fillStyle = 'rgba(255,255,255,.62)'; c.fill(); c.strokeStyle = 'rgba(80,150,155,.5)'; c.lineWidth = 1; c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x - r * .35, b.y - r * .35, r * .22, 0, TAU); c.fill(); });
-      c.beginPath(); for (let x = 0; x <= 200; x += 5) c.lineTo(x, surf(x)); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.stroke();
-      c.restore();
-      if (name === 'probe') { c.fillStyle = '#1b2430'; c.beginPath(); c.roundRect(91, 2, 18, 192, 7); c.fill(); c.fillStyle = '#e9f3ff'; c.beginPath(); c.arc(100, 202, 9.5, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(94, 8, 4, 178); c.strokeStyle = '#1b2430'; c.lineWidth = 5; c.beginPath(); c.moveTo(100, 6); c.bezierCurveTo(100, -40, 170, 10, 200, -24); c.stroke(); }
-      else { c.fillStyle = name === 'foam' ? '#e9eef0' : '#20262b'; c.beginPath(); c.roundRect(64, 14, 72, 32, 5); c.fill(); c.fillStyle = 'rgba(255,255,255,.16)'; for (let i = 0; i < 9; i++) c.fillRect(68 + i * 7.6, 17, 2.4, 26); }
-      if (name === 'foam') { [[58, 30, 13], [70, 12, 15], [92, 3, 17], [116, 7, 16], [136, 24, 14], [146, 46, 11], [52, 52, 12], [44, 74, 9]].forEach(([x, y, r], i) => { c.beginPath(); c.arc(x, y + Math.sin(t + i) * 1.2, r, 0, TAU); c.fillStyle = 'rgba(255,255,255,.9)'; c.fill(); c.strokeStyle = 'rgba(80,150,155,.35)'; c.lineWidth = 1; c.stroke(); }); }
-      c.fillStyle = 'rgba(255,255,255,.30)'; c.beginPath(); c.moveTo(24, 324); c.quadraticCurveTo(100, 338, 176, 324); c.quadraticCurveTo(178, 340, 156, 340); c.lineTo(44, 340); c.quadraticCurveTo(22, 340, 24, 324); c.fill();
-      bottlePath(c); c.strokeStyle = 'rgba(255,255,255,.62)'; c.lineWidth = 2.4; c.stroke();
-      c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(35, 140); c.lineTo(35, 292); c.stroke(); c.lineWidth = 3; c.beginPath(); c.moveTo(166, 150); c.lineTo(166, 210); c.stroke();
-      c.save(); c.translate(100, 290); c.rotate(-.035); c.fillStyle = '#f2ead2'; c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 6; c.shadowOffsetY = 2; c.fillRect(-58, -21, 116, 42); c.shadowColor = 'transparent'; c.fillStyle = '#191919'; c.font = '25px "Permanent Marker", cursive'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(tape, 0, 1); c.restore();
-      c.restore();
     });
   });
 
@@ -72,10 +49,9 @@
       if (cyc > 7.6) { c.fillStyle = (t * 6 | 0) % 2 ? '#fff' : '#39e6ff'; c.font = '900 15px Anybody, sans-serif'; c.textAlign = 'center'; c.fillText('PRESSURE HELD', 80, 116); }
     },
     'flowstate-rpg'(c, t) {
-      const s = t * 22; c.fillStyle = '#5b7084'; c.fillRect(0, 0, 160, 120); c.fillStyle = '#2d3c4b'; c.fillRect(0, 0, 160, 40); c.fillStyle = '#7f93a3'; c.fillRect(0, 96, 160, 24);
-      for (let i = -1; i < 5; i++) { const x = i * 46 - s % 46; c.fillStyle = '#101c17'; c.fillRect(x, 14, 36, 22); for (let j = 0; j < 6; j++) { const bad = (i + Math.floor(s / 46)) % 4 === 0 && j === 4; c.fillStyle = bad ? ((t * 4 | 0) % 2 ? '#ff3b30' : '#5c1410') : '#4fd36e'; c.fillRect(x + 3 + (j % 3) * 11, 18 + (j / 3 | 0) * 9, 8, 5); } }
-      for (let i = -1; i < 4; i++) { const x = i * 70 - (s * 1.4) % 70; c.fillStyle = '#c0532a'; c.fillRect(x, 70, 34, 26); c.fillStyle = '#e8743f'; c.fillRect(x, 70, 34, 6); c.fillStyle = '#39444d'; c.fillRect(x + 34, 78, 36, 9); c.fillStyle = '#ffd23c'; const b = Math.abs(Math.sin(t * 3 + i)) * 5; c.beginPath(); c.arc(x + 52, 62 - b, 4, 0, TAU); c.fill(); }
-      const st = (t * 7 | 0) % 2, y = 62 + st; c.fillStyle = '#2f4f86'; c.fillRect(74, y + 24, 5, 13 - st * 3); c.fillRect(82, y + 24, 5, 10 + st * 3); c.fillStyle = '#ff7a00'; c.fillRect(71, y + 10, 19, 15); c.fillStyle = '#fff0b0'; c.fillRect(71, y + 16, 19, 3); c.fillStyle = '#f2bf9f'; c.fillRect(75, y + 1, 12, 10); c.fillStyle = '#ffd400'; c.fillRect(73, y - 3, 17, 5); c.fillRect(76, y - 6, 10, 4);
+      if (!this.room) { this.room = new Image(); this.room.src = 'rpg/attract.webp'; this.man = new Image(); this.man.src = 'rpg/attract-grady.webp'; }
+      const u = (t * .11) % 2, x = u < 1 ? 14 + u * 132 : 146 - (u - 1) * 132; c.imageSmoothingEnabled = true; c.fillStyle = '#3c5a52'; c.fillRect(0, 0, 160, 120);
+      if (this.room.naturalWidth) c.drawImage(this.room, 0, 0, 160, 120); if (this.man.naturalWidth) { c.save(); c.translate(x, 112); c.scale(u < 1 ? 1 : -1, 1); c.drawImage(this.man, (t * 10 | 0) % 8 * 100, 0, 100, 142, -19, -45, 38, 54); c.restore(); }
     },
     'sludge-happens'(c, t) {
       const g = c.createLinearGradient(0, 0, 0, 120); g.addColorStop(0, '#8fe0e6'); g.addColorStop(1, '#1c6f80'); c.fillStyle = g; c.fillRect(0, 0, 160, 120);
@@ -92,10 +68,6 @@
   };
   function blob(c, x, y, r, s) { c.fillStyle = '#4a3220'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(x + Math.cos(i * 1.6 + s) * r * .6, y + Math.sin(i * 1.6 + s) * r * .6, r * .62, 0, TAU); c.fill(); } }
   document.querySelectorAll('canvas[data-game]').forEach((cv, i) => { cv.width = 480; cv.height = 360; const c = cv.getContext('2d'), glow = cv.parentElement.querySelector('.spill'), gc = glow && glow.getContext('2d'); scene(cv, t => { c.setTransform(3, 0, 0, 3, 0, 0); PLAY[cv.dataset.game](c, t + i * 1.7 + 2); if (gc) gc.drawImage(cv, 0, 0, glow.width, glow.height); }); });
-
-  /* ---- the sign hangs from chains ---- */
-  const hang = document.querySelector('.hang');
-  if (hang && !calm) { let a = 0, v = 0; hang.addEventListener('pointerdown', () => { v += .5; }); scene(hang, (t, dt) => { v += (-a * 16 - v * .9) * dt + push * 1.1; const lim = innerWidth < 760 ? .05 : .12; a = Math.max(-lim, Math.min(lim, a + v * dt)); hang.style.transform = `rotate(${a + Math.sin(t * .8) * .006}rad)`; }); }
 
   let prev = 0, off = false;
   function tick(now) { if (off) return; const dt = Math.min(.05, (now - prev) / 1000 || .016); prev = now; if (!document.hidden && !document.body.classList.contains('playing')) { items.forEach(i => { if (seen.has(i.el)) i.draw(now / 1000, dt); }); push *= .6; } if (!calm) requestAnimationFrame(tick); }
