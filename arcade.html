@@ -8,10 +8,11 @@
 <link rel="canonical" href="https://watermaxxing.com/arcade">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Watermaxxing">
-<meta property="og:title" content="Off-Shift Arcade | Free water treatment games | Watermaxxing">
-<meta property="og:description" content="Free browser games for operators on break: Pipe Panic, FLOWSTATE RPG, Sl*dge Happens and The Operator Exam.">
+<meta property="og:title" content="Off-Shift Arcade">
+<meta property="og:description" content="Free games for the hours between alarms. Not for use during operations.">
 <meta property="og:url" content="https://watermaxxing.com/arcade">
-<meta property="og:image" content="https://watermaxxing.com/og.png">
+<meta property="og:image" content="https://watermaxxing.com/cards/arcade.jpg">
+<meta property="og:image:alt" content="Four arcade cabinets under the words Off-Shift Arcade">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -292,7 +293,7 @@ let currentGameScore = 0; // Will be set by game
 
 function shareGame() {
   const shareText = `🕹️ Just played Pipe Panic in the Off-Shift Arcade. Can you beat my score: ${currentGameScore}? 💧`;
-  const shareUrl = "https://watermaxxing.com/arcade#pipe-panic";
+  const shareUrl = "https://watermaxxing.com/pipe-panic";
   
   // Try native share first (mobile)
   if (navigator.share) {
@@ -3526,6 +3527,7 @@ function shareGame() {
     if (game === now) return;
     if (now) games[now].close();
     now = game; document.body.classList.toggle('playing', !!now);
+    document.querySelector('link[rel=canonical]').href = 'https://watermaxxing.com/' + (now || 'arcade');
     if (now) games[now].open(); else dispatchEvent(new Event('water-wake'));
   }
   const leave = () => { location.hash = 'games'; };
