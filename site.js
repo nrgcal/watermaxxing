@@ -47,3 +47,16 @@
   menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => menu.close()));
   if (film) Promise.all([...film.querySelectorAll('img')].map(i => i.decode())).then(() => film.classList.add('roll'), () => {});
 })();
+
+/* Touch the status feed and the screen becomes the plant's control panel. Its files are fetched the first time they are wanted. */
+(function () {
+  const b = document.querySelector('.feedtap'), track = document.getElementById('tickerTrack'); if (!b) return; let files;
+  const get = () => files = files || Promise.all([['link', { rel: 'stylesheet', href: b.dataset.css }], ['script', { src: b.dataset.js }]].map(([tag, p]) => new Promise((yes, no) => { const e = Object.assign(document.createElement(tag), p); e.onload = yes; e.onerror = () => { e.remove(); files = null; no(); }; document.head.append(e); })));
+  const open = said => get().then(() => controlRoom.enter(said), () => {});
+  b.addEventListener('pointerdown', get);
+  b.addEventListener('click', e => {
+    if (window.controlRoom && controlRoom.open) return controlRoom.close();
+    const hit = e.detail && track ? [...track.children].find(s => { const r = s.getBoundingClientRect(); return r.left <= e.clientX && r.right > e.clientX; }) : null; open(hit && hit.textContent);
+  });
+  const door = () => { if (location.hash === '#control-room') open(); }; addEventListener('hashchange', door); door();
+})();

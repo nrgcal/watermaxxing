@@ -22,8 +22,8 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Molle:ital@1&family=Anybody:wdth,wght@50..150,100..900&family=Archivo:wght@400..900&family=Permanent+Marker&family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@400..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="ticker.css?v=03a9f827"><link rel="stylesheet" href="site.css?v=cf8d8344">
+<link href="https://fonts.googleapis.com/css2?family=Molle:ital@1&family=Anybody:wdth,wght@50..150,100..900&family=Archivo:wght@400..900&family=Permanent+Marker&family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@400..900&family=National+Park:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ticker.css?v=03a9f827"><link rel="stylesheet" href="site.css?v=e0b58f76">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
 {"@type":"WebSite","@id":"https://watermaxxing.com/#site","name":"Watermaxxing","url":"https://watermaxxing.com/","publisher":{"@id":"https://watermaxxing.com/#org"}},
@@ -35,10 +35,11 @@
 <body>
 
 <div class="ticker-wrapper">
-  <div class="ticker-label-above">PLANT STATUS FEED</div>
+  <div class="ticker-label-above">PLANT STATUS FEED<span class="dnt">Do not touch</span></div>
   <div id="plantStatusTicker" class="plant-status-ticker" role="marquee" aria-live="off" aria-label="Plant status updates">
     <div class="ticker-track" id="tickerTrack"></div>
   </div>
+  <button type="button" class="feedtap" data-js="control-room.js?v=cb2e02a9" data-css="control-room.css?v=7579390d" aria-label="Open the FLOWSTATE control panel"></button>
 </div>
 <header class="bar" id="bar"><a class="logo" href="#top">Watermaxxing</a><button type="button" id="menuOpen">Menu</button></header>
 <dialog class="menu" id="menu"><button type="button" id="menuClose">Close</button><nav tabindex="-1" autofocus><a href="#flowstate">FLOWSTATE</a><a href="arcade.html">Arcade</a><a href="#stories">Stories</a><a href="#barron">Barron</a></nav></dialog>
@@ -64,6 +65,6 @@
 <p class="bio">Barron grew up without electricity on a cattle ranch near the world’s largest diatomite mine, and studied at UCLA and the University of Oregon.</p></div></section>
 </main>
 <footer><div class="wrap"><p>FLOWSTATE is parody. Grady Watts is not a real person, though you have probably worked with him. Watermaxxing is a personal project and does not speak for WesTech or anyone else’s employer.</p><p>Photographs from the EPA’s DOCUMERICA project, 1972 and 1973, by Bill Gillette, Tomas Sennett and Belinda Rain. National Archives. The people in them have nothing to do with us, which is their good luck.</p><button id="pause" type="button">Pause the motion</button></div></footer>
-<script src="ticker.js?v=fda74ac8" defer></script><script src="scenes.js?v=85b3cee5" defer></script><script src="site.js?v=57910e0c" defer></script>
+<script src="ticker.js?v=fda74ac8" defer></script><script src="scenes.js?v=ec0364c2" defer></script><script src="site.js?v=5ae42482" defer></script>
 </body>
 </html>

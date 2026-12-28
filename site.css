@@ -14,7 +14,7 @@ h1,h2{font-weight:700;font-size:clamp(42px,6.4vw,92px);line-height:.95;letter-sp
 .txt{border:0;background:none;padding:16px 20px;text-decoration:underline;text-underline-offset:.2em;font-weight:600}
 .logo{font:italic 400 1em/1 var(--script);letter-spacing:0;text-decoration:none}
 /* console feed and the bar under it */
-.ticker-wrapper{position:sticky;top:0;z-index:60}
+.ticker-wrapper{position:sticky;top:0;z-index:60}.dnt{margin-left:auto;color:#ff6b5e;text-shadow:0 0 10px #ff3b2f99}.feedtap{position:absolute;inset:0;z-index:3;width:100%;padding:0;border:0;background:none;touch-action:manipulation}.feedtap:focus-visible{outline-offset:-3px}
 .bar{position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:52px var(--pad) 6px;background:#001423;color:var(--cream);translate:0 -105%;visibility:hidden;transition:translate .3s,visibility .3s}
 .bar.on{translate:0;visibility:visible}.bar .logo{font-size:25px;padding:8px 0}.bar button{border:0;background:none;padding:12px 0 12px 20px;font-weight:600}
 .menu{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:70px var(--pad) 40px;background:var(--trim);color:var(--cream)}

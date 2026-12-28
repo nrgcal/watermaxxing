@@ -97,7 +97,7 @@
   document.querySelectorAll('canvas[data-game]').forEach((cv, i) => { cv.width = 480; cv.height = 360; const c = cv.getContext('2d'), glow = cv.parentElement.querySelector('.spill'), gc = glow && glow.getContext('2d'); scene(cv, t => { c.setTransform(3, 0, 0, 3, 0, 0); PLAY[cv.dataset.game](c, t + i * 1.7 + 2); if (gc) gc.drawImage(cv, 0, 0, glow.width, glow.height); }); });
 
   let prev = 0, off = false;
-  function tick(now) { if (off) return; const dt = Math.min(.05, (now - prev) / 1000 || .016); prev = now; if (!document.hidden && !document.body.classList.contains('playing')) { items.forEach(i => { if (seen.has(i.el)) i.draw(now / 1000, dt); }); push *= .6; } if (!calm) requestAnimationFrame(tick); }
+  function tick(now) { if (off) return; const dt = Math.min(.05, (now - prev) / 1000 || .016); prev = now; if (!document.hidden && !/playing|at-panel/.test(document.body.className)) { items.forEach(i => { if (seen.has(i.el)) i.draw(now / 1000, dt); }); push *= .6; } if (!calm) requestAnimationFrame(tick); }
   addEventListener('water-pause', e => { off = e.detail; document.documentElement.classList.toggle('still', off); if (!off) requestAnimationFrame(tick); });
   const pb = document.getElementById('pause'); if (pb) pb.addEventListener('click', () => { const on = !off; dispatchEvent(new CustomEvent('water-pause', { detail: on })); pb.textContent = on ? 'Start the motion' : 'Pause the motion'; });
   const go = () => { if (calm) setInterval(() => tick(performance.now()), 1500); requestAnimationFrame(tick); };
