@@ -2,7 +2,7 @@
 (function () {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, TAU = Math.PI * 2;
   const seen = new Set(), items = [];
-  const io = new IntersectionObserver(es => { es.forEach(e => { e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); }); if (calm) requestAnimationFrame(tick); }, { rootMargin: '80px' });
+  const io = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) seen.add(e.target); else { seen.delete(e.target); if (e.target.rest) e.target.rest(); } }); if (calm) requestAnimationFrame(tick); }, { rootMargin: '80px' });
   function scene(el, draw) { items.push({ el, draw }); io.observe(el); }
   function fit(cv, w, h, most = 2) { const k = Math.min(devicePixelRatio || 1, most), W = Math.round(w * k), H = Math.round(h * k); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const c = cv.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, w, h); return c; }
 
@@ -11,29 +11,56 @@
   addEventListener('scroll', () => { push += Math.max(-60, Math.min(60, scrollY - ly)) * .0016; ly = scrollY; }, { passive: true });
   addEventListener('pointermove', e => { if (lx !== null) push += Math.max(-60, Math.min(60, e.clientX - lx)) * .0005; lx = e.clientX; }, { passive: true });
 
-  /* ---- sample bottles: one picture per issue, with a little life added inside the glass ---- */
-  const KIND = {  // top of the liquid, how many bits, their size, which way they drift, their colours
+  /* ---- sample bottles: each one acts out its issue from a sheet of rendered frames, then holds on a sharper still ---- */
+  const run = (a, b, sec, curve = 1) => { const n = Math.abs(b - a) + 1; return Array.from({ length: n }, (_, i) => [a + (b > a ? i : -i), sec * (Math.pow((i + 1) / n, curve) - Math.pow(i / n, curve))]); };
+  const BOTTLE = {  // w, h: room the picture needs (the bottle itself sits in 280 x 480), up: how much of that is above; cell: size, corner and scale of one frame; acts: [frame, seconds], 'still' is the sharp picture
+    fines: { w: 280, h: 480, up: 0, cell: [252, 500, 61.25, 117.5, 1.6], acts: [[0, .5], ...run(0, 25, 4.2), ['still', 7], ...run(25, 0, .8)], shake: 1 },
+    probe: { w: 280, h: 615, up: 135, cell: [315, 881, 61.25, 14.375, 1.6], acts: [[0, .7], ...run(0, 47, 2.4), ['still', 5.5], ...run(47, 0, 1.8)] },
+    hammer: { w: 440, h: 506, up: 26, cell: [702, 759, 1.25, 21.875, 1.6], acts: [[0, 1.1], ...run(1, 3, .3), ...run(4, 8, .2), ...run(9, 31, 1.5, 1.5), ['still', 4.5], ...run(31, 0, .95)] },
+    foam: { w: 312, h: 528, up: 22, left: 16, cell: [476, 862, 14.118, 19.412, 1.7], acts: run(0, 17, 2.1), loop: run(18, 47, 2.6) }
+  };
+  const KIND = {  // specks and bubbles adrift in the glass: top of the liquid, how many, size, which way, colours
     fines: { top: 146, n: 60, size: [.5, 1.5], drift: 7, col: ['#4a3822', '#8a6b45', '#f0e2c0'], floor: 268 },
     probe: { top: 150, n: 22, size: [.7, 1.9], drift: -16, col: ['#ffe0c4'], floor: 326 },
-    foam: { top: 188, n: 26, size: [.7, 2], drift: -20, col: ['#eaffff'], floor: 326 }
+    foam: { top: 210, n: 26, size: [.7, 2], drift: -20, col: ['#eaffff'], floor: 326 }
   };
+  const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.unobserve(e.target); e.target.fetchPlay(); } }), { rootMargin: '1400px' });
   document.querySelectorAll('canvas[data-bottle]').forEach(cv => {
-    const name = cv.dataset.bottle, k = KIND[name], img = new Image(); img.src = `photos/bottle-${name}.webp`;
+    const name = cv.dataset.bottle, B = BOTTLE[name], [fw, fh, fx, fy, fs] = B.cell, k = KIND[name], img = new Image(), play = []; img.src = `photos/bottle-${name}.webp?v=8a2afb3b`; let ready = false;
+    const last = Math.max(...B.acts.concat(B.loop || []).map(q => q[0] === 'still' ? 0 : q[0]));
+    cv.fetchPlay = () => { for (let n = 0; n <= last >> 4; n++) { play[n] = new Image(); play[n].src = `photos/bottle-${name}-play-${n}.webp?v=8a2afb3b`; } Promise.all(play.map(p => p.decode())).then(() => {
+      const w = document.createElement('canvas').getContext('2d'); play.forEach((p, i) => setTimeout(() => { w.drawImage(p, 0, 0, 8, 8, 0, 0, 8, 8); if (i === play.length - 1) { ready = true; if (cv.rest && !seen.has(cv)) cv.rest(); } }, 90 * i));  // unpack every sheet before the act needs it
+    }, () => {}); }; if (!calm) document.readyState === 'complete' ? near.observe(cv) : addEventListener('load', () => near.observe(cv));  // the page itself comes first
     const bits = k ? Array.from({ length: k.n }, () => ({ x: 30 + Math.random() * 140, y: k.top + Math.random() * (k.floor - k.top), r: k.size[0] + Math.random() * (k.size[1] - k.size[0]), c: k.col[Math.random() * k.col.length | 0], s: .5 + Math.random(), p: Math.random() * TAU })) : [];
-    let a = 0, va = 0; const host = cv.closest('a') || cv; host.addEventListener('pointerenter', () => { va += .35; });
-    img.onload = () => scene(cv, (t, dt) => {
-      const w = cv.clientWidth, c = fit(cv, w, w * 480 / 280, 3), z = w / 280; c.scale(z, z);
+    const first = B.acts.reduce((n, q) => n + q[1], 0), again = B.loop ? B.loop.reduce((n, q) => n + q[1], 0) : first;
+    let a = 0, va = 0, clock = -1, before = 0, calmed = 0, next = null, mix = 0; const host = cv.closest('a') || cv; host.addEventListener('pointerenter', () => { va += .35; });
+    function now(t, dt) {                                  // which frame to show; the act opens once most of the bottle is on screen
+      next = null; if (!ready) return 'still'; if (t - before > .7) clock = -1; before = t;
+      if (clock < 0) { const r = cv.getBoundingClientRect(); if (r.top + r.height * .72 > innerHeight || r.bottom < 60) return 0; clock = 0; }
+      clock += dt; let list = B.acts, u = clock; if (clock >= first) { u = (clock - first) % again; list = B.loop || list; }
+      for (let i = 0; i < list.length; i++) {
+        const [f, d] = list[i]; if (u >= d) { u -= d; continue; }
+        if (d >= .06) { const m = Math.min(d, .2); mix = Math.max(0, (u - d + m) / m); next = i + 1 < list.length ? list[i + 1][0] : (B.loop || B.acts)[0][0]; } return f;  // slow stretches melt from frame to frame
+      } return list[list.length - 1][0];
+    }
+    const draw = (t, dt) => {
+      const w = cv.clientWidth, c = fit(cv, w, w * B.h / B.w, 3), z = w / B.w, f = now(t, dt); c.scale(z, z);
+      if (B.shake && typeof f === 'number' && clock > first * .5 && (clock % first) > first - .8) va += Math.sin(t * 34) * 32 * dt;
       va += (-a * 60 - va * 3.2) * dt + push * .5; a = Math.max(-.045, Math.min(.045, a + va * dt));
-      c.translate(140, 420); c.rotate(name === 'fines' || name === 'probe' ? a : 0); c.translate(-140, -420); c.drawImage(img, 0, 0, 280, 480);
-      c.translate(40, 80);
+      const X = B.left || 0; c.translate(X + 140, B.up + 420); c.rotate(name === 'fines' || name === 'probe' ? a : 0); c.translate(-X - 140, -B.up - 420);
+      const put = (f, al) => { c.globalAlpha = al; if (f === 'still') c.drawImage(img, 0, 0, B.w, B.h); else c.drawImage(play[f >> 4], f % 4 * fw, (f % 16 >> 2) * fh, fw, fh, fx, fy, fw / fs, fh / fs); };
+      if (next === null || next === f || !mix) put(f, 1); else { c.globalCompositeOperation = 'lighter'; put(f, 1 - mix); put(next, mix); c.globalCompositeOperation = 'source-over'; } c.globalAlpha = 1;
+      calmed = Math.max(0, Math.min(1, calmed + (f === 'still' || B.loop && f > 17 ? dt * 1.5 : -dt * 6))); if (!calmed) return;
+      c.translate(X + 40, B.up + 80);
       bits.forEach(b => {
         b.y += k.drift * b.s * dt; b.x += (Math.sin(t * 1.1 + b.p) * 4 + va * 60) * dt; b.x = Math.max(30, Math.min(170, b.x));
         if (b.y < k.top) b.y = k.floor; else if (b.y > k.floor) b.y = k.top;
         if (b.x > 36 && b.x < 172 && b.y > 220 && b.y < 278) return; // behind the label
-        const edge = Math.min(1, (b.y - k.top) / 14, (k.floor - b.y) / 14); c.globalAlpha = .55 * Math.max(0, edge); c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU);
+        const edge = Math.min(1, (b.y - k.top) / 14, (k.floor - b.y) / 14); c.globalAlpha = .55 * calmed * Math.max(0, edge); c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU);
         if (k.drift < 0) { c.strokeStyle = b.c; c.lineWidth = .7; c.stroke(); } else { c.fillStyle = b.c; c.fill(); }
       }); c.globalAlpha = 1;
-    });
+    };
+    img.onload = () => { cv.rest = () => { if (ready && !off) { clock = -1; before = 0; calmed = 0; draw(performance.now() / 1000, 0); } }; scene(cv, draw); };  // off screen: back to the opening pose
   });
 
   /* ---- arcade screens: each game plays itself ---- */
