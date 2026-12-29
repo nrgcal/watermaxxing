@@ -332,14 +332,26 @@
   }
 
   /* ---- clocking out ---- */
+  // Grady's verdict on the shift. Each one also has its own page and picture for LinkedIn (report/ and cards/, made by build.py from this list).
+  const GRADY = {
+    red: 'Pressed the red button. Everyone presses the red button.',
+    foam: 'We are not going to talk about the foam.',
+    swat: 'Swatted the raccoon more than once. It has asked for your schedule.',
+    calm: 'Got every light off at the same time. Nobody will believe you.',
+    ack: 'Acknowledged everything and fixed nothing. Management material.',
+    pump: 'Asked pump 2 nicely, several times. Pump 2 has mentioned it to HR.',
+    watch: 'Watched the alarms like a campfire. Good instincts.',
+    fine: 'The plant is still here. That’s a good shift.'
+  };
   function clockOut() {
     const n = S.n, m = Math.floor(S.t / 60), sec = Math.floor(S.t % 60), some = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`, spent = m ? some(m, 'minute') : some(sec, 'second'); S.over = true; retreat();
-    const note = n.red ? 'Pressed the red button. Everyone presses the red button.' : S.dose === 5 || n.foam ? 'We are not going to talk about the foam.' : n.swat >= 3 ? 'Swatted the raccoon more than once. It has asked for your schedule.' : n.calm ? 'Got every light off at the same time. Nobody will believe you.' : n.acked >= 10 ? 'Acknowledged everything and fixed nothing. Management material.' : n.asked >= 4 ? 'Asked pump 2 nicely, several times. Pump 2 has mentioned it to HR.' : !n.acked ? 'Watched the alarms like a campfire. Good instincts.' : 'The plant is still here. That’s a good shift.';
+    const got = n.red ? 'red' : S.dose === 5 || n.foam ? 'foam' : n.swat >= 3 ? 'swat' : n.calm ? 'calm' : n.acked >= 10 ? 'ack' : n.asked >= 4 ? 'pump' : !n.acked ? 'watch' : 'fine', note = GRADY[got], post = 'https://watermaxxing.com/report/' + got;
     const rows = [['On the panel', spent], ['Alarms acknowledged', n.acked], ['Alarms fixed', 0], ['Times every light was off', n.calm], ['Times pump 2 was asked', n.asked], ['Pumps run by raccoons', n.coon], ['Raccoons swatted', n.swat]];
-    report.innerHTML = `<div class="sheet"><h2 tabindex="-1">Shift report</h2><dl>${rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl><p>${note}</p><p class="sig">Grady</p><div class="go"><button type="button" class="btn" data-r="back">Back to the site</button><button type="button" class="btn plain" data-r="send">Send my report</button><button type="button" class="txt" data-r="stay">Stay for another shift</button></div></div>`;
+    const to = ['bsawyer', 'westechwater.com'].join('@'), mail = ['Barron,', '', 'Here is my shift report from the FLOWSTATE plant.', '', ...rows.map(r => r[0] + ': ' + r[1]), '', 'Grady’s note: ' + note, '', 'https://watermaxxing.com'].join('\r\n');
+    report.innerHTML = `<div class="sheet"><h2 tabindex="-1">Shift report</h2><dl>${rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl><p>${note}</p><p class="sig">Grady</p><div class="go"><a class="btn" data-r="mail" href="mailto:${to}?subject=${encodeURIComponent('FLOWSTATE shift report')}&amp;body=${encodeURIComponent(mail)}">Send my report to Barron</a><p class="alt" hidden>If your mail didn’t open, write to ${to}</p><a class="btn plain" data-r="post" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(post)}">Post it on LinkedIn</a><div class="ways"><button type="button" class="txt" data-r="back">Back to the site</button><button type="button" class="txt" data-r="stay">Stay for another shift</button></div></div></div>`;
     report.hidden = false; report.querySelector('h2').focus({ preventScroll: true });
-    report.onclick = async e => { const r = e.target.closest('button')?.dataset.r; if (r === 'back') close(); if (r === 'stay') { report.hidden = true; S.over = false; say('Another shift. Nobody made you do this.'); }
-      if (r === 'send') { const words = `I ran the FLOWSTATE plant for ${spent}. Alarms acknowledged: ${n.acked}. Alarms fixed: 0.`, url = 'https://watermaxxing.com/control-room'; try { if (navigator.share) await navigator.share({ text: words, url }); else { await navigator.clipboard.writeText(words + ' ' + url); e.target.textContent = 'Report copied'; } } catch (err) { if (err.name !== 'AbortError') e.target.textContent = 'That did not send'; } } };
+    report.onclick = async e => { const r = e.target.closest('[data-r]')?.dataset.r; if (r === 'back') close(); if (r === 'stay') { report.hidden = true; S.over = false; say('Another shift. Nobody made you do this.'); }
+      if (r === 'mail') report.querySelector('.alt').hidden = false; };
   }
 
   /* ---- in and out ---- */
