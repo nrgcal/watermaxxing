@@ -171,7 +171,9 @@
   const G = '#5dffa0', DIM = '#2f9a63', AMB = '#ffc04a', RED = '#ff6a55', mono = s => `500 ${s}px "JetBrains Mono",ui-monospace,Menlo,monospace`;
   let VW = 352, VH = 142;
   const text = (t, x, y, c = G, s = 11, al = 'left') => { g.fillStyle = c; g.font = mono(s); g.textAlign = al; g.fillText(t, x, y); };
-  let coonGlyph; function glyph() { if (coonGlyph) return coonGlyph; const q = document.createElement('canvas'), c = q.getContext('2d'); q.width = q.height = 64; c.font = '50px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🦝', 32, 36); c.globalCompositeOperation = 'source-atop'; c.fillStyle = '#4dff96a0'; c.fillRect(0, 0, 64, 64); return coonGlyph = q; }
+  const walkers = [], WALK = [[2, 0], [0, 1], [1, 1], [2, 1]]; function walker(n) {   // the plant's own raccoon in screen green, one picture a step, facing the way it walks
+    if (walkers[n]) return walkers[n]; const i = pic('raccoon'); if (!ok(i)) return null; const q = document.createElement('canvas'), c = q.getContext('2d'); q.width = 260; q.height = 220; c.drawImage(i, WALK[n][0] * 260, WALK[n][1] * 220, 260, 220, 0, 0, 260, 220); c.globalCompositeOperation = 'source-atop'; c.fillStyle = '#4dff96a0'; c.fillRect(0, 0, 260, 220); return walkers[n] = q;
+  }
   function plant() {
     const w = VW, h = wide ? VH * .66 : VH, m = h * .5, X = f => 8 + f * (w - 16), line = pts => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); }, r = Math.min((w - 16) * .073, h * .2), dash = -S.t * 26;
     text('Overview', 8, 15, G, 11.5); text(clock().join(':'), w - 8, 15, G, 11.5, 'right');
@@ -187,7 +189,7 @@
     g.lineWidth = 1.4; g.strokeStyle = G; g.strokeRect(fx, m - r, X(.05) - 8 + 2, r * 2); for (let i = 1; i < 5; i++) line([[fx + 2, m - r + i * r * .4], [fx + X(.05) - 8, m - r + i * r * .4]]);
     text('Clarifiers', cx[1], m + r + 27, DIM, 10, 'center'); text(Math.round(S.flow) + ' GPM', w - 8, wy + wh + 27, G, 10, 'right');
     // the raccoon has the run of the place
-    const p = S.t * 15 % (w + 60) - 30, up = m - r - (h > 180 ? 22 : 11); g.strokeStyle = DIM; g.lineWidth = 1; line([[X(.38), up + 7], [X(.97), up + 7]]); if (p > X(.4) && p < X(.95)) { g.save(); g.translate(p, up - 1 + Math.abs(Math.sin(S.t * 7)) * -2); g.drawImage(glyph(), -9, -9, 18, 18); g.restore(); }
+    const p = S.t * 15 % (w + 60) - 30, up = m - r - (h > 180 ? 22 : 11); g.strokeStyle = DIM; g.lineWidth = 1; line([[X(.38), up + 7], [X(.97), up + 7]]); const step = walker(Math.floor((p + 30) / 2.4) & 3); if (step && p > X(.4) && p < X(.95)) g.drawImage(step, p - 15, up + 6.4 - 22, 34, 28.8);
   }
   const TRENDS = [['Flow, GPM', 'Flow is fine if you only look at the left half.'], ['Coffee, cups', 'Cup five was a judgment call. Cup six was not.'], ['Greg', 'Greg’s confidence is up. His accuracy is on a different chart.'], ['Questions from the superintendent', 'Mostly quiet. It will be Monday again.']], trendSay = auto => say(TRENDS[S.trend][1], true, true, auto);
   function overview() { plant(); if (!wide) return; const y = VH * .66 + 14; g.strokeStyle = '#1d6b43'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, y); g.lineTo(VW, y); g.stroke(); logs(y + 4); }
@@ -243,7 +245,7 @@
         const i = pic('float'), P = rpg('thickenerPit-parts'), a = S.t * .22, x = 401 + Math.cos(a) * 34, y = 214 + Math.sin(a) * 9 + Math.sin(S.t * 1.7) * .8; f.save(); f.beginPath(); f.ellipse(400, 211, 95, 59, 0, 0, TAU); f.clip(); f.strokeStyle = '#ffe9c826'; f.lineWidth = 1.4; for (let z = 0; z < 3; z++) { const q = (S.t * .16 + z / 3) % 1; f.globalAlpha = 1 - q; f.beginPath(); f.ellipse(x, y + 12, 40 + q * 44, 23 + q * 26, 0, 0, TAU); f.stroke(); } f.globalAlpha = 1; f.fillStyle = '#0007'; f.beginPath(); f.ellipse(x, y + 16, 43, 22, 0, 0, TAU); f.fill(); f.restore();
         f.save(); f.translate(x, y + 16); f.rotate(Math.sin(S.t * .8) * .035); if (ok(i)) f.drawImage(i, -64, -90, 128, 111); f.restore(); if (ok(P)) f.drawImage(P, 496, 190, 484, 183, 638 / 2.2, 463 / 2.2, 484 / 2.2, 183 / 2.2);
       }
-      if (S.cam === 5) { const p = age * 29 - 20, i = pic('haul'), k = Math.floor(S.t * 7) % 4; f.fillStyle = '#0003'; f.beginPath(); f.ellipse(262 + p, 351, 38, 8, 0, 0, TAU); f.fill(); if (ok(i)) f.drawImage(i, k * 340, 0, 340, 220, 250 + p - 78, 352 - 82, 142, 92); coon('walk' + (Math.floor(S.t * 7 + 2) % 4), 118 + p, 356, 1, .7); }
+      if (S.cam === 5) { const p = age * 29 - 20, i = pic('haul'), k = Math.floor(S.t * 7) % 4; f.fillStyle = '#0003'; f.beginPath(); f.ellipse(256 + p, 341, 36, 7, 0, 0, TAU); f.fill(); if (ok(i)) f.drawImage(i, k * 340, 0, 340, 220, 250 + p - 78, 352 - 82, 142, 92); coon('walk' + (Math.floor(S.t * 7 + 2) % 4), 118 + p, 356, 1, .7); }
       if (S.cam === 6) {
         const i = pic('lab'), x = 268, y = 238, up = Math.sin(S.t * 1.4) * 1.2; f.fillStyle = '#0006'; f.beginPath(); f.ellipse(x, y - 3, 26, 9, 0, 0, TAU); f.fill(); if (ok(i)) f.drawImage(i, x - 43, y - 121 + up, 86, 126.4); const puff = age % 5; f.fillStyle = '#fff'; for (let z = 0; z < 7; z++) { const q = (S.t * .5 + z / 7) % 1; f.globalAlpha = (1 - q) * .8; f.beginPath(); f.arc(x + Math.sin(q * 11 + z) * (3 + q * 9), y - 50 + up - q * 40, 1 + q * 2.2, 0, TAU); f.fill(); }
         if (puff > 3.4 && age > 3) { const q = (puff - 3.4) / 1.6; for (let z = 0; z < 9; z++) { f.globalAlpha = Math.max(0, .6 - q * .62); f.beginPath(); f.arc(x + Math.cos(z * 2.4) * (4 + q * 26), y - 62 - q * 62 + Math.sin(z * 1.9) * (4 + q * 14), 4 + q * 9, 0, TAU); f.fill(); } } f.globalAlpha = 1;
